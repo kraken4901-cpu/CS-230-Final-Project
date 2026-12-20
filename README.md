@@ -1,50 +1,45 @@
 # CS-230-Final-Project
 Software Design Document for my Operating Platforms Class
 
-# Draw It or Lose It — Software Design Overview
+# Draw It or Lose It — Software Architecture & Design Reflection
 
 **Client:** The Gaming Room  
-**Prepared by:** Creative Technology Solutions (CTS)  
-**Version:** 1.0  
-
-## Overview
-**Draw It or Lose It** is a multiplayer team guessing game where stock drawings are revealed over 60 seconds (fully drawn at the 30-second mark). If the active team fails to guess correctly in time, opposing teams each get one 15-second guess. 
-
-Currently available only as a native Android app, this project transitions the game into a cross-platform, web-based application powered by an object-oriented Java backend.
+**Course:** CS 230 — Operating Platforms  
+**Role:** Technology Consultant, Creative Technology Solutions (CTS)
 
 ---
 
-## Core Requirements & Domain Model
-* **Multi-Platform Reach:** Accessible across Windows, macOS, Linux, iOS, and Android via a single responsive HTML5/CSS/JavaScript web client (with support to update the existing Android app to use the same API).
-* **Hierarchy & Entities:** `Game`, `Team`, and `Player` classes inherit shared `id` and `name` properties from a base `Entity` class.
-* **Design Patterns:**
-  * **Singleton Pattern:** A single `GameService` instance manages active games and generates unique identifiers across the application.
-  * **Iterator Pattern:** Searches existing collections before creation to enforce unique game, team, and player names.
+## 1. Client & Software Requirements
+**The Gaming Room** is a game company offering *Draw It or Lose It*—a multiplayer team guessing game where stock drawings are revealed over 60 seconds—previously available only as an Android app. They asked for the design of a **cross-platform, web-based version** built with an object-oriented Java backend so players can join from any desktop or mobile browser.
+
+Key requirements included:
+* **Multi-Platform Reach:** A single responsive web application accessible across Windows, macOS, Linux, iOS, and Android, alongside a clear setup path for a development team without an existing web environment.
+* **Domain & Memory Integrity:** A single active `GameService` instance in memory enforcing unique identifiers and unique names across all games, teams, and players.
 
 ---
 
-## Recommended System Architecture
-
-### 1. Operating Platform & Runtime
-* **Server OS:** Ubuntu Server 26.04 LTS (cloud-hosted) running Linux Kernel 7.0.
-* **Backend Stack:** OpenJDK 25, Spring Boot with embedded Tomcat, behind an Nginx reverse proxy.
-* **Networking:** JSON over HTTPS (REST API for account/lobby actions) and Secure WebSockets (for real-time round timers, guesses, and score updates).
-
-### 2. Storage & Memory Management
-* **Relational Database (PostgreSQL 18):** Stores persistent data (games, teams, players, scores, accounts) with database sequences and unique constraints to prevent race-condition duplicates.
-* **In-Memory Cache (Redis):** Tracks live round state, authoritative server timers, and active sessions.
-* **Asset Delivery (Cloud Object Storage + CDN):** Serves the stock drawing library quickly to clients without loading image files onto the Java server heap.
-* **JVM Optimization:** Uses G1 (or low-pause ZGC) garbage collection and removes completed/abandoned games from `GameService` memory once persisted to PostgreSQL.
-
-### 3. Security & Privacy
-* **Encryption:** TLS 1.3 for all traffic in transit (HTTPS/WSS) and encryption at rest for databases, disks, and backups.
-* **Authentication:** OpenID Connect or salted Argon2id password hashing, MFA for administrators, and `Secure`, `HttpOnly`, `SameSite` session cookies.
-* **Application Hardening:** Server-side input validation, parameterized SQL queries, rate limiting, WebSocket origin checks, and strict server authority over round timers and puzzle answers.
+## 2. What Went Particularly Well
+The strongest aspect of this design documentation was **aligning platform evaluations with real-world operational constraints**. Rather than evaluating operating systems in isolation, the architecture tied every recommendation directly to performance, cost, and team skill requirements—such as pairing an Ubuntu Server 26.04 LTS backend with a responsive HTML5/CSS/JavaScript frontend, Redis for authoritative server timers, and a CDN to offload large drawing files from server memory and mobile connections.
 
 ---
 
-## Known Constraints & Pre-Release Checklist
-* [ ] **Concurrency:** Replace standard counters and collections in `GameService` with atomic counters and thread-safe collections prior to public launch.
-* [ ] **Persistence:** Wire `GameService` to PostgreSQL and Redis so active game state survives server restarts.
-* [ ] **Scaling:** Launch with one active server instance and a standby replica; coordinate distributed timer ownership in Redis before scaling horizontally.
-* [ ] **Compliance:** Confirm whether players under 13 will be permitted to determine COPPA parental consent requirements.
+## 3. How the Design Document Helped With Development
+Working through the **domain model and UML class diagram** before coding established clear object boundaries and prevented duplicated logic. Defining the `Entity` base class alongside `Game`, `Team`, and `Player` up front made inheritance straightforward, while planning the **Singleton** and **Iterator** patterns in advance simplified implementing `GameService` and enforcing unique name checks during development.
+
+---
+
+## 4. Areas for Future Revision & Improvement
+If I were to revise one part of the documentation, I would flesh out the **System Architecture View** (left optional in the project template) with a visual network topology diagram. Although the text details how Nginx, Spring Boot, Redis, PostgreSQL, and the CDN interact, a dedicated diagram would make the boundary between public client requests and private backend infrastructure immediately clear to stakeholders and developers.
+
+---
+
+## 5. Interpreting & Implementing User Needs
+Because The Gaming Room needed to minimize costs while onboarding a staff without an established development environment, the design prioritized **free, open-source tools** (OpenJDK, Spring Boot, PostgreSQL, and Ubuntu) and a **single responsive web codebase** rather than separate native iOS and Android teams. Considering the user's needs is critical because well-engineered software still fails if the client cannot afford its licensing, lacks the expertise to maintain it, or finds it sluggish on everyday mobile devices.
+
+---
+
+## 6. Software Design Approach & Future Strategies
+I approached the project top-down:
+1. Translated business goals into functional requirements and distributed system constraints.
+2. Modeled core entities, relationships, and design patterns in UML.
+3. Evaluated operating platforms, storage tiers, memory management, and security layers holistically.
